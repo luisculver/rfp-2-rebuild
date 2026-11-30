@@ -1,21 +1,66 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Owner Studio | Red Folder Press</title><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/admin.css"></head><body><header class="topbar"><div class="shell"><a class="brand" href="/">RED <span>FOLDER</span> PRESS</a><nav class="nav"><a href="/">Home</a><a href="/books/">Catalog</a></nav></div></header><main class="admin-main shell"><p class="eyebrow">PRIVATE / OWNER ACCESS</p><h1>The Publisher's Desk</h1><p class="admin-muted">Manage the Red Folder Press library. Changes are disabled until the owner and permissions are verified.</p><p id="notice" class="admin-notice" role="status" aria-live="polite">Checking configuration…</p><section id="login-panel" class="admin-panel" hidden><h2>Sign in</h2><form id="login-form"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form><p class="admin-small">Your password is sent directly to Supabase Auth, never to Red Folder Press server code.</p></section><section id="studio" hidden><div class="admin-toolbar"><div><h2 id="welcome">Book Management</h2><p id="mode" class="admin-small"></p></div><div><button id="refresh" class="button secondary" type="button">Refresh books</button> <button id="logout" class="button secondary" type="button">Sign out</button></div></div><div class="admin-stats"><span id="count">— titles</span><span id="published-count">— published</span></div><div class="admin-layout"><section class="admin-panel"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search the 37-book library"><div id="book-list" class="admin-book-list"></div><button id="new-book" class="button secondary" type="button" hidden>Add a book</button></section><section class="admin-panel"><h2 id="editor-heading">Select a book</h2><form id="book-form" hidden><input type="hidden" name="id"><label>Title<input name="title" maxlength="240" required></label><label>Slug<input name="slug" maxlength="240" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label><label>Subtitle<input name="subtitle" maxlength="500"></label><label>Category<input name="category" maxlength="180"></label><label>Creator credit<input name="creator_credit" maxlength="240"></label><label>Description<textarea name="description" rows="7"></textarea></label><label>Amazon URL<input name="amazon_url" type="url"></label><label>Cover URL<input name="cover_url" type="url"></label><label class="inline-checkbox"><input name="is_published" type="checkbox"> Published</label><div class="cover-editor"><img id="cover-preview" alt="Selected book cover" hidden><label>Replace cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="upload-cover" class="button secondary" type="button">Upload cover</button></div><button id="save-book" class="button" type="submit">Save book</button><p id="edit-message" class="admin-small" role="status"></p></form><p id="select-hint">Select a title to review its metadata.</p></section></div></section></main><footer class="footer"><div class="shell"><span>Red Folder Press · Owner Studio</span><span>Secured by Supabase authentication</span></div></footer><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" crossorigin="anonymous"></script><script>
-(function(){
-  const notice=document.getElementById('notice');
-  const login=document.getElementById('login-panel');
-  function failure(message){
-    if(window.__rfpAdminBooted)return;
-    notice.textContent=message;
-    notice.classList.add('error');
-    login.hidden=false;
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Owner Studio | Red Folder Press</title><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/admin.css"></head><body><header class="topbar"><div class="shell"><a class="brand" href="/">RED <span>FOLDER</span> PRESS</a><nav class="nav"><a href="/">Home</a><a href="/books/">Catalog</a></nav></div></header><main class="admin-main shell"><p class="eyebrow">PRIVATE / OWNER ACCESS</p><h1>The Publisher's Desk</h1><p class="admin-muted">Manage the Red Folder Press library. Changes are disabled until the owner and permissions are verified.</p><p id="notice" class="admin-notice" role="status" aria-live="polite">Checking configuration…</p><section id="login-panel" class="admin-panel" hidden><h2>Sign in</h2><form id="login-form"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form><p class="admin-small">Your password is sent directly to Supabase Auth, never to Red Folder Press server code.</p></section><section id="studio" hidden><div class="admin-toolbar"><div><h2 id="welcome">Book Management</h2><p id="mode" class="admin-small"></p></div><div><button id="refresh" class="button secondary" type="button">Refresh books</button> <button id="logout" class="button secondary" type="button">Sign out</button></div></div><div class="admin-stats"><span id="count">— titles</span><span id="published-count">— published</span></div><div class="admin-layout"><section class="admin-panel"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search the 37-book library"><div id="book-list" class="admin-book-list"></div><button id="new-book" class="button secondary" type="button" hidden>Add a book</button></section><section class="admin-panel"><h2 id="editor-heading">Select a book</h2><form id="book-form" hidden><input type="hidden" name="id"><label>Title<input name="title" maxlength="240" required></label><label>Slug<input name="slug" maxlength="240" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label><label>Subtitle<input name="subtitle" maxlength="500"></label><label>Category<input name="category" maxlength="180"></label><label>Creator credit<input name="creator_credit" maxlength="240"></label><label>Description<textarea name="description" rows="7"></textarea></label><label>Amazon URL<input name="amazon_url" type="url"></label><label>Cover URL<input name="cover_url" type="url"></label><label class="inline-checkbox"><input name="is_published" type="checkbox"> Published</label><div class="cover-editor"><img id="cover-preview" alt="Selected book cover" hidden><label>Replace cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="upload-cover" class="button secondary" type="button">Upload cover</button></div><button id="save-book" class="button" type="submit">Save book</button><p id="edit-message" class="admin-small" role="status"></p></form><p id="select-hint">Select a title to review its metadata.</p></section></div></section></main><footer class="footer"><div class="shell"><span>Red Folder Press · Owner Studio</span><span>Secured by Supabase authentication</span></div></footer><script>/* Private owner studio. Password and sessions are handled by Supabase Auth. */
+const $=s=>document.querySelector(s),notice=$('#notice');let supabase,books=[],selected=null,writeEnabled=false;
+function msg(text,error=false){notice.textContent=text;notice.classList.toggle('error',error)}
+function field(name){return $('#book-form').elements.namedItem(name)}
+async function api(path,method='GET',body=null,mime='application/json'){
+ const {data:{session}}=await supabase.auth.getSession();if(!session?.access_token)throw Error('Session expired. Sign in again.');
+ const res=await fetch('/api/admin/'+path,{method,headers:{Authorization:'Bearer '+session.access_token,...(body?{'Content-Type':mime}:{})},body:body?(mime==='application/json'?JSON.stringify(body):body):undefined});const data=await res.json().catch(()=>null);if(!res.ok||!data?.success)throw Error(data?.error||`Admin API error (${res.status})`);return data;
+}
+function imgurl(src){if(!src)return '/assets/book-placeholder.svg';if(src.startsWith('/assets/'))return 'https://redfolderpress.com'+src;return src}
+function bounded(p, label, ms=10000){return Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+' timed out after '+Math.round(ms/1000)+' seconds')),ms))])}
+let sessionToken = null;
+let authConfig = null;
+function authFetch(path, options={}) {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),12000);
+  return fetch(authConfig.supabaseUrl+'/auth/v1/'+path,{
+    ...options,
+    signal:controller.signal,
+    headers:{apikey:authConfig.anonKey,'Content-Type':'application/json',...(options.headers||{})},
+    cache:'no-store'
+  }).finally(()=>clearTimeout(timer));
+}
+async function start(){
+  try {
+    msg('Loading Owner Studio configuration…');
+    const result=await bounded(fetch('/api/admin/config',{cache:'no-store'}),'Configuration request',10000);
+    if(!result.ok)throw Error('Configuration endpoint returned HTTP '+result.status);
+    const config=await bounded(result.json(),'Configuration response',10000);
+    if(!config.success||!config.supabaseUrl||!config.anonKey)throw Error('Cloudflare configuration is incomplete.');
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl))throw Error('SUPABASE_URL must be the project base URL, with no /rest/v1 suffix.');
+    authConfig=config;
+    supabase={auth:{
+      getSession:async()=>({data:{session:sessionToken?{access_token:sessionToken}:null}}),
+      signInWithPassword:async({email,password})=>{
+        try {
+          const response=await authFetch('token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})});
+          const payload=await response.json().catch(()=>({}));
+          if(!response.ok||!payload.access_token)return {error:new Error(payload.error_description||payload.msg||payload.error||'Authentication failed (HTTP '+response.status+').')};
+          sessionToken=payload.access_token;
+          return {data:{session:{access_token:sessionToken}},error:null};
+        }catch(e){return {error:new Error(e.name==='AbortError'?'Supabase Auth did not respond within 12 seconds.':e.message)}}
+      },
+      signOut:async()=>{sessionToken=null}
+    }};
+    showLogin();
+  } catch(e) {
+    $('#login-panel').hidden=false;
+    msg('Owner Studio configuration issue: '+e.message,true);
+    $('#login-form').querySelector('button').disabled=true;
   }
-  window.addEventListener('error',function(ev){
-    if(window.__rfpAdminBooted)return;
-    if(ev.filename && ev.filename.includes('/assets/admin.js'))failure('Admin script error: '+(ev.message||'unknown error')+' (line '+(ev.lineno||'?')+').');
-  });
-  const script=document.createElement('script');
-  script.src='/assets/admin.js?v=owner-studio-03';
-  script.onerror=function(){failure('Admin JavaScript failed to load. Confirm public/assets/admin.js exists in GitHub and redeploy.');};
-  document.body.appendChild(script);
-  setTimeout(function(){failure('Admin JavaScript did not initialize. Check that public/assets/admin.js was uploaded and is not blocked by the browser.');},8000);
-})();
+}
+function showLogin(){studio.hidden=true;$('#login-panel').hidden=false;msg('Sign in using your existing Supabase owner account.');}
+const studio=$('#studio');
+async function openStudio(){try{const s=await api('session');writeEnabled=!!s.writeEnabled;$('#login-panel').hidden=true;studio.hidden=false;$('#welcome').textContent='Book Management';$('#mode').textContent=writeEnabled?'Editing enabled for verified owner.':'Read-only preview: inspect the catalog without modifying production records.';$('#new-book').hidden=!writeEnabled;await reload();msg(`Owner verified: ${s.user.email}. ${writeEnabled?'Editing is enabled.':'Preview is read-only.'}`)}catch(e){await supabase.auth.signOut();showLogin();msg(e.message,true)}}
+async function reload(){const data=await api('books');books=data.data;writeEnabled=!!data.writeEnabled;$('#count').textContent=`${books.length} total titles`;$('#published-count').textContent=`${books.filter(b=>b.is_published).length} published`;renderList()}
+function renderList(){const q=$('#book-search').value.trim().toLowerCase(),list=$('#book-list');list.replaceChildren();books.filter(b=>(`${b.title} ${b.slug} ${b.category}`).toLowerCase().includes(q)).forEach(b=>{const btn=document.createElement('button');btn.type='button';const image=document.createElement('img');image.src=imgurl(b.cover_url);image.alt='';image.onerror=()=>{image.onerror=null;image.src='/assets/book-placeholder.svg'};const label=document.createElement('span');label.textContent=b.title;const minor=document.createElement('small');minor.textContent=b.is_published?'Published':'Draft';label.append(minor);btn.append(image,label);btn.addEventListener('click',()=>selectBook(b));list.append(btn)})}
+function selectBook(book){selected=book||null;$('#select-hint').hidden=true;const form=$('#book-form');form.hidden=false;$('#editor-heading').textContent=book?`Edit: ${book.title}`:'Add new title';const names=['id','title','slug','subtitle','category','creator_credit','description','amazon_url','cover_url'];for(const n of names)field(n).value=book?.[n]??'';field('is_published').checked=!!book?.is_published;$('#cover-preview').hidden=!book?.cover_url;if(book?.cover_url)$('#cover-preview').src=imgurl(book.cover_url);$('#cover-file').value='';$('#edit-message').textContent=writeEnabled?'':'Preview mode: changes are disabled.';for(const el of form.querySelectorAll('input,textarea,button'))el.disabled=!writeEnabled;$('#upload-cover').disabled=!writeEnabled||!book;}
+$('#login-form').addEventListener('submit',async e=>{e.preventDefault();const button=e.target.querySelector('button');button.disabled=true;msg('Signing in…');const data=new FormData(e.target);try{const {error}=await supabase.auth.signInWithPassword({email:data.get('email'),password:data.get('password')});if(error)throw Error(error.message);e.target.reset();await openStudio()}catch(err){msg('Sign-in failed: '+err.message,true)}finally{button.disabled=false}});
+$('#logout').addEventListener('click',async()=>{await supabase.auth.signOut();studio.hidden=true;showLogin()});
+$('#refresh').addEventListener('click',async()=>{try{await reload();msg('Library refreshed.')}catch(e){msg(e.message,true)}});
+$('#book-search').addEventListener('input',renderList);
+$('#new-book').addEventListener('click',()=>selectBook(null));
+$('#book-form').addEventListener('submit',async e=>{e.preventDefault();if(!writeEnabled)return;const b={};for(const n of ['title','slug','subtitle','category','creator_credit','description','amazon_url','cover_url'])b[n]=String(field(n).value||'').trim();b.is_published=field('is_published').checked;try{msg('Saving book…');const out=selected?.id?await api('books/'+selected.id,'PATCH',b):await api('books','POST',b);await reload();selectBook(out.data);msg(`Saved: ${out.data.title}`)}catch(err){msg(err.message,true)}});
+$('#upload-cover').addEventListener('click',async()=>{if(!writeEnabled||!selected?.id)return;const file=$('#cover-file').files[0];if(!file){msg('Choose a cover image first.',true);return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){msg('Use JPG, PNG, or WebP, up to 5 MB.',true);return}try{msg('Uploading cover…');const out=await api('cover/'+selected.id,'POST',file,file.type);await reload();selectBook(out.data);msg('Cover uploaded and linked to book.')}catch(e){msg(e.message,true)}});
+start();
 </script></body></html>
