@@ -10,7 +10,7 @@ async function ownerSession(request,c){
  const token=(request.headers.get('Authorization')||'').match(/^Bearer\s+([^\s]+)$/i)?.[1];
  if(!token)return {error:fail('Sign in to continue.',401,'SIGN_IN_REQUIRED')};
  if(!c.owner)return {error:fail('Owner identity is not configured for this environment.',503,'OWNER_NOT_CONFIGURED')};
- const r=await fetch(`${c.url}/auth/v1/user`,{headers:{...keyHeaders(c.anon),Authorization:`Bearer ${token}`},redirect:'error'});
+ const r=await fetch(`${c.url}/auth/v1/user`,{headers:{...keyHeaders(c.anon),Authorization:`Bearer ${token}`},redirect:'manual'});
  if(!r.ok)return {error:fail('The session is no longer valid. Sign in again.',401,'SESSION_INVALID')};
  const user=await r.json();
  if(!user?.id||user.id!==c.owner)return {error:fail('This account does not have owner access.',403,'NOT_OWNER')};
@@ -18,7 +18,7 @@ async function ownerSession(request,c){
 }
 async function rest(c,path,options={}){
  const headers={...keyHeaders(c.server),'Content-Type':'application/json',Prefer:options.prefer||'return=representation'};
- const res=await fetch(`${c.url}/rest/v1/${path}`,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined,redirect:'error'});
+ const res=await fetch(`${c.url}/rest/v1/${path}`,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined,redirect:'manual'});
  if(!res.ok){let details={};try{details=await res.json()}catch{};const msg=res.status===401||res.status===403?'Database access denied':`Database request failed (${res.status})`;throw Object.assign(new Error(msg),{status:res.status,code:details.code||'DB_REQUEST_FAILED'});}
  return res.status===204?[]:res.json();
 }
@@ -50,7 +50,7 @@ export async function onRequest(context){const {request,env}=context;const c=con
    const mime=request.headers.get('Content-Type')||'';const extensions={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};if(!extensions[mime])return fail('Use a JPG, PNG, or WebP image.');const bytes=await request.arrayBuffer();if(bytes.byteLength<100||bytes.byteLength>5*1024*1024)return fail('Cover must be between 100 bytes and 5 MB.');
    // Unique filename: no overwrite, and existing cover remains intact if the upload fails.
    const name=`books/${parts[1]}/cover-${crypto.randomUUID()}.${extensions[mime]}`;
-   const r=await fetch(`${c.url}/storage/v1/object/book-covers/${name}`,{method:'POST',headers:{...keyHeaders(c.server),'Content-Type':mime,'x-upsert':'false'},body:bytes,redirect:'error'});
+   const r=await fetch(`${c.url}/storage/v1/object/book-covers/${name}`,{method:'POST',headers:{...keyHeaders(c.server),'Content-Type':mime,'x-upsert':'false'},body:bytes,redirect:'manual'});
    if(!r.ok)return fail(`Cover upload failed (${r.status}). Confirm book-covers bucket exists and server key has upload access.`,502,'COVER_UPLOAD_FAILED');
    const cover_url=`${c.url}/storage/v1/object/public/book-covers/${name}`;
    const rows=await rest(c,`books?id=eq.${encodeURIComponent(parts[1])}`,{method:'PATCH',body:{cover_url}});
