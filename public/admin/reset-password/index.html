@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Password Recovery | Red Folder Press</title><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/admin.css"></head>
+<body><header class="topbar"><div class="shell"><a class="brand" href="/">RED <span>FOLDER</span> PRESS</a><nav class="nav"><a href="/admin/">Publisher's Desk</a></nav></div></header>
+<main class="admin-main shell"><p class="eyebrow">PRIVATE / OWNER ACCESS</p><h1>Account recovery</h1><p class="admin-muted">Recover access to the Red Folder Press Publisher's Desk using your existing Supabase account.</p><p id="notice" class="admin-notice" aria-live="polite" role="status">Loading secure recovery…</p>
+<section class="admin-panel" id="request-panel" hidden><h2>Request a password reset</h2><p class="admin-small">Enter the email address used for your existing Owner Studio account. Recovery emails may be temporarily rate limited.</p><form id="request-form"><label>Email<input id="email" name="email" type="email" autocomplete="email" required></label><button class="button" type="submit">Send recovery link</button></form></section>
+<section class="admin-panel" id="update-panel" hidden><h2>Choose a new password</h2><form id="update-form"><label>New password<input id="password" type="password" autocomplete="new-password" minlength="12" required></label><label>Confirm new password<input id="confirm" type="password" autocomplete="new-password" minlength="12" required></label><button class="button" type="submit">Save new password</button></form><p class="admin-small">Use at least 12 characters and a unique password.</p></section>
+<p><a class="button secondary" href="/admin/">Return to sign in</a></p></main><footer class="footer"><div class="shell"><span>Red Folder Press · Owner Studio</span><span>Recovery through Supabase Auth</span></div></footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let config=null, token=null;
+function tell(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error)}
+async function auth(path,method='GET',body=null,bearer=null){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ try{
+  const response=await fetch(config.supabaseUrl+'/auth/v1/'+path,{
+   method,signal:controller.signal,cache:'no-store',referrerPolicy:'no-referrer',
+   headers:{apikey:config.anonKey,'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},
+   ...(body===null?{}:{body:JSON.stringify(body)})
+  });
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(payload.error_description||payload.msg||payload.message||payload.error||'Request failed (HTTP '+response.status+').');
+  return payload;
+ }catch(e){if(e.name==='AbortError')throw Error('Supabase did not respond. Please try again.');throw e}finally{clearTimeout(timeout)}
+}
+async function init(){
+ try{
+  // Remove fragment credentials from the visible URL immediately, including browser history.
+  const hash=new URLSearchParams(location.hash.slice(1));
+  const search=new URLSearchParams(location.search);
+  const access=hash.get('access_token');
+  const type=hash.get('type');
+  const authError=hash.get('error_description')||hash.get('error')||search.get('error_description');
+  const tokenHash=search.get('token_hash');
+  const recoveryToken=search.get('token');
+  history.replaceState(null,'',location.pathname);
+  const response=await fetch('/api/admin/config',{cache:'no-store'});
+  if(!response.ok)throw Error('Owner Studio configuration is unavailable.');
+  config=await response.json();
+  if(!config.success||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.supabaseUrl)||!config.anonKey)throw Error('Owner Studio authentication configuration is incomplete.');
+  if(authError)throw Error(authError.replace(/\+/g,' '));
+  if(access&&type==='recovery')token=access;
+  else if(tokenHash||recoveryToken){
+   const verified=await auth('verify','POST',{type:'recovery',...(tokenHash?{token_hash:tokenHash}:{token:recoveryToken})});
+   token=verified.access_token;
+  }
+  if(token){
+   // Validate the recovery session with Supabase before enabling password update.
+   await auth('user','GET',null,token);
+   $('update-panel').hidden=false;
+   tell('Recovery link verified. Choose your new password.');
+  }else{
+   $('request-panel').hidden=false;
+   tell('Enter your email to request a password recovery link.');
+  }
+ }catch(e){tell('Recovery unavailable: '+e.message,true)}
+}
+$('request-form').addEventListener('submit',async(event)=>{
+ event.preventDefault();const button=event.target.querySelector('button');button.disabled=true;
+ try{
+  tell('Requesting a recovery email…');
+  const redirect='https://rfp-2-rebuild.pages.dev/admin/reset-password/';
+  await auth('recover?redirect_to='+encodeURIComponent(redirect),'POST',{email:$('email').value.trim()});
+  tell('If this account can receive recovery emails, a link will arrive shortly. Check your inbox and spam folder.');
+ }catch(e){tell('Could not send recovery email: '+e.message,true)}finally{button.disabled=false}
+});
+$('update-form').addEventListener('submit',async(event)=>{
+ event.preventDefault();const button=event.target.querySelector('button');
+ const password=$('password').value, confirm=$('confirm').value;
+ if(password!==confirm){tell('The passwords do not match.',true);return}
+ if(password.length<12){tell('Please enter at least 12 characters.',true);return}
+ button.disabled=true;
+ try{
+  tell('Updating your password…');
+  await auth('user','PUT',{password},token);
+  token=null;
+  $('update-panel').hidden=true;
+  $('update-form').reset();
+  tell("Password updated. Return to the Publisher's Desk and sign in with your new password.");
+ }catch(e){tell('Password update failed: '+e.message,true)}finally{button.disabled=false}
+});
+init();
+</script></body></html>
