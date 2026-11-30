@@ -5,6 +5,12 @@ const PUB_FIELDS='id,title,subtitle,slug,category,description,cover_url,is_publi
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(message,status=400,code='ERROR')=>json({success:false,error:message,code},status);
 function config(env){const url=(env.SUPABASE_URL||'').replace(/\/$/,'');const anon=env.SUPABASE_ANON_KEY||env.SUPABASE_PUBLISHABLE_KEY||'';const server=env.SUPABASE_SERVICE_ROLE_KEY||env.SUPABASE_SECRET_KEY||'';return {url,anon,server,owner:env.RFP_OWNER_USER_ID||'',writes:env.RFP_ADMIN_WRITES_ENABLED==='true'};}
+function serverKeyKind(key){
+ if(key.startsWith('sb_secret_'))return 'secret';
+ if(key.startsWith('sb_publishable_'))return 'publishable';
+ if(key.startsWith('eyJ')){try{const payload=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));return payload.role||'jwt-unknown';}catch{return 'jwt-unreadable';}}
+ return 'unknown';
+}
 function keyHeaders(key){return {'apikey':key,...(key.startsWith('eyJ')?{'Authorization':`Bearer ${key}`}:{})};}
 async function ownerSession(request,c){
  const token=(request.headers.get('Authorization')||'').match(/^Bearer\s+([^\s]+)$/i)?.[1];
@@ -19,7 +25,19 @@ async function ownerSession(request,c){
 async function rest(c,path,options={}){
  const headers={...keyHeaders(c.server),'Content-Type':'application/json',Prefer:options.prefer||'return=representation'};
  const res=await fetch(`${c.url}/rest/v1/${path}`,{method:options.method||'GET',headers,body:options.body?JSON.stringify(options.body):undefined,redirect:'manual'});
- if(!res.ok){let details={};try{details=await res.json()}catch{};const msg=res.status===401||res.status===403?'Database access denied':`Database request failed (${res.status})`;throw Object.assign(new Error(msg),{status:res.status,code:details.code||'DB_REQUEST_FAILED'});}
+ if(!res.ok){
+  let details={};try{details=await res.json()}catch{}
+  const kind=serverKeyKind(c.server);
+  const code=typeof details.code==='string'&&/^[A-Z0-9_]{2,30}$/i.test(details.code)?details.code:'DB_REQUEST_FAILED';
+  let msg=`Supabase database HTTP ${res.status} (code ${code}).`;
+  if(kind==='anon'||kind==='publishable')msg+=' The server credential is a public/anon key; set SUPABASE_SERVICE_ROLE_KEY to the secret service_role key in Cloudflare.';
+  else if(res.status===401)msg+=' Check that the Cloudflare server-side key belongs to this Supabase project and is valid.';
+  else if(res.status===403)msg+=' The credential lacks permission to read this table. Confirm the service-role credential and database permissions.';
+  else if(res.status===404)msg+=' Confirm the books table or API endpoint exists.';
+  else if(res.status===400)msg+=' This may be a column or schema mismatch. See Cloudflare function logs for details.';
+  console.error('RFP admin database request failed',{httpStatus:res.status,code,credentialKind:kind});
+  throw Object.assign(new Error(msg),{status:res.status,code});
+ }
  return res.status===204?[]:res.json();
 }
 function validText(s,max=10000){return typeof s==='string'&&s.length<=max}
