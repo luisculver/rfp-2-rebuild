@@ -60,6 +60,25 @@ export async function onRequest(context){const {request,env}=context;const c=con
    return json({success:true,data:list,writeEnabled:c.writes});
   }
   if(!c.writes)return fail('Preview is read-only. Enable writes only after confirming owner access and safe data handling.',403,'READ_ONLY');
+  if(action==='bulk-import'&&request.method==='POST'){
+   if(!c.writes)return fail('Bulk import is locked until owner writes are deliberately enabled.',403,'READ_ONLY');
+   const payload=await request.json();
+   if(!payload||!Array.isArray(payload.rows)||payload.rows.length<1||payload.rows.length>100)return fail('Send between 1 and 100 books per upload.',400,'INVALID_BATCH');
+   const clean=[];const slugs=new Set();
+   for(let i=0;i<payload.rows.length;i++){
+    const record=sanitize(payload.rows[i],true);
+    const slug=record.slug;
+    if(slugs.has(slug))return fail(`Duplicate slug in workbook at row ${i+2}: ${slug}`,400,'DUPLICATE_BATCH_SLUG');
+    slugs.add(slug);clean.push(record);
+   }
+   const existing=await rest(c,'books?select=slug&limit=10000');
+   const existingSet=new Set(existing.map(x=>x.slug));
+   const conflicts=clean.filter(x=>existingSet.has(x.slug)).map(x=>x.slug);
+   if(conflicts.length)return fail('Existing catalog slug(s): '+conflicts.slice(0,15).join(', ')+'. No books were imported.',409,'DUPLICATE_EXISTING_SLUG');
+   // Single bulk PostgREST insertion; on failure the statement does not partially insert rows.
+   const inserted=await rest(c,'books',{method:'POST',body:clean});
+   return json({success:true,count:inserted.length,data:inserted},201);
+  }
   if(action==='books'&&request.method==='POST'&&parts.length===1){const input=await request.json();const book=sanitize(input,true);const rows=await rest(c,'books',{method:'POST',body:book});return json({success:true,data:rows[0]},201);}
   if(action==='books'&&request.method==='PATCH'&&/^[0-9a-f-]{36}$/.test(parts[1]||'')){
    const input=await request.json();const book=sanitize(input);if(!Object.keys(book).length)return fail('No changes to save.');const rows=await rest(c,`books?id=eq.${encodeURIComponent(parts[1])}`,{method:'PATCH',body:book});if(!rows.length)return fail('Book not found.',404);return json({success:true,data:rows[0]});
