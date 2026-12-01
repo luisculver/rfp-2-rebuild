@@ -88,37 +88,39 @@ async function workbookRows(file){
  const sheet=book.Sheets[book.SheetNames[0]];
  return XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:''});
 }
+function normalizeImportSlug(value){return String(value??'').trim().toLowerCase().replace(/\s+/g,'-');}
 function checkWorkbook(matrix){
  if(!matrix.length)throw Error('The workbook is empty.');
  const heads=matrix[0].map(x=>String(x||'').trim().toLowerCase());
  if(!heads.includes('title')||!heads.includes('slug'))throw Error('Workbook requires title and slug columns in the first row.');
  const seen=new Map();
  const current=new Map();
- for(const b of books){const key=String(b.slug??'').trim().toLowerCase();if(key)current.set(key,{title:String(b.title||'(untitled)'),id:b.id||''});}
+ for(const b of books){const key=normalizeImportSlug(b.slug);if(key)current.set(key,{title:String(b.title||'(untitled)'),id:b.id||''});}
  let errors=0,duplicates=0;
  const rows=[];
  matrix.slice(1).forEach((cells,i)=>{
   const values={};heads.forEach((h,j)=>{if(BULK_FIELDS.includes(h))values[h]=String(cells[j]??'').trim()});
   if(!Object.values(values).some(Boolean))return;
-  const title=values.title||'',slug=values.slug||'';
+  const title=values.title||'',originalSlug=values.slug||'',slug=normalizeImportSlug(originalSlug);
+  values.slug=slug;
   let problem='';
   if(!title||!slug)problem='Missing title or slug';
   else if(title.length>240)problem='Title too long';
   else if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))problem='Invalid slug';
-  else if(seen.has(slug.toLowerCase())){problem=`Repeated in workbook (first at row ${seen.get(slug.toLowerCase())})`;duplicates++;}
-  else if(current.has(slug.toLowerCase())){const match=current.get(slug.toLowerCase());problem=`Already in catalog: ${match.title}${match.id?' (ID '+match.id+')':''}`;duplicates++;}
+  else if(seen.has(slug)){problem=`Repeated in workbook (first at row ${seen.get(slug)})`;duplicates++;}
+  else if(current.has(slug)){const match=current.get(slug);problem=`Already in catalog: ${match.title}${match.id?' (ID '+match.id+')':''}`;duplicates++;}
   else if((values.cover_url&&!/^https:\/\//.test(values.cover_url)&&!/^\/assets\/[\w.-]+$/.test(values.cover_url))||(values.amazon_url&&!/^https:\/\//.test(values.amazon_url)))problem='Invalid URL';
-  if(problem)errors++;if(!seen.has(slug.toLowerCase()))seen.set(slug.toLowerCase(),i+2);
+  if(problem)errors++;if(!seen.has(slug))seen.set(slug,i+2);
   const b={};for(const k of BULK_FIELDS){if(values[k])b[k]=values[k]}
   if(b.sort_order){const n=Number(b.sort_order);if(!Number.isInteger(n)||Math.abs(n)>1000000){if(!problem){problem='Invalid sort_order';errors++}}else b.sort_order=n;}
-  rows.push({row:i+2,title,slug,problem,book:b});
+  rows.push({row:i+2,title,slug,originalSlug,problem,book:b});
  });
  if(rows.length>100)throw Error('Limit 100 books per import. Split larger workbooks.');
  return {rows,errors,duplicates};
 }
 function renderBulk(report){
  const tbody=$('#bulk-preview tbody');tbody.replaceChildren();$('#bulk-preview').hidden=!report.rows.length;
- for(const r of report.rows){const tr=document.createElement('tr');for(const t of [r.row,r.title,r.slug,r.problem||'Ready (draft)']){const td=document.createElement('td');td.textContent=String(t);td.style.padding='7px';td.style.borderBottom='1px solid #66533e';tr.append(td)}tbody.append(tr)}
+ for(const r of report.rows){const tr=document.createElement('tr');for(const t of [r.row,r.title,r.slug,r.problem||(r.originalSlug!==r.slug?'Ready (draft; slug normalized)':'Ready (draft)')]){const td=document.createElement('td');td.textContent=String(t);td.style.padding='7px';td.style.borderBottom='1px solid #66533e';tr.append(td)}tbody.append(tr)}
  const valid=report.rows.length-report.errors;
  $('#bulk-report').textContent=`${report.rows.length} rows: ${valid} ready, ${report.errors} blocked (${report.duplicates} slug conflicts). ${report.errors?'Review each flagged row and its exact matching title or row number. No records were changed.':'Ready for review.'}`;
  bulkRows=report.errors?[]:report.rows.map(x=>x.book);
