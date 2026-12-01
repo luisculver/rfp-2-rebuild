@@ -46,6 +46,24 @@ function belongs(b,id){
 }
 function el(tag,cls,text){let x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x}
 function message(node,text){if(node)node.textContent=text}
+
+// Explicit companion resource register. Add only after the actual file is deployed.
+const toolkitRegistry={
+  'your-record-your-claim': {url:'/toolkits/your-record-your-claim/', label:'Companion Toolkit v1.1'},
+  'your-record-your-claim-field-kit': {url:'/toolkits/your-record-your-claim/', label:'Companion Toolkit v1.1'}
+};
+function toolkitFor(book){
+ const slug=String(book.slug||'').toLowerCase();
+ const title=String(book.title||'').toLowerCase();
+ return toolkitRegistry[slug] || ((title.includes('your record')&&title.includes('your claim'))?toolkitRegistry['your-record-your-claim']:(/now\s+what\??/i.test(title)?{url:'/toolkits/',label:'Original NOW WHAT? toolkit access'}:null));
+}
+function toolkitAction(book){
+ const t=toolkitFor(book);if(!t)return null;
+ const link=el('a','button secondary toolkit-link','Download companion toolkit');
+ link.href=t.url; link.setAttribute('aria-label',`Get the companion toolkit for ${book.title}`);
+ return link;
+}
+
 function bookCard(book){
  const card=el('article','book'),cover=el('a','cover-link'),body=el('div','book-body');
  cover.href=`/book/?slug=${encodeURIComponent(book.slug)}`;
@@ -53,7 +71,7 @@ function bookCard(book){
  const category=el('span','category',book.category||'Red Folder Press');const title=el('h3','',book.title);
  const subtitle=el('p','',book.subtitle||'');const read=el('a','read','Explore title →');read.href=cover.href;
  body.append(category,title);if(book.subtitle)body.append(subtitle);body.append(read);
- body.append(retailerAction(book))
+ body.append(retailerAction(book));const toolkit=toolkitAction(book);if(toolkit)body.append(toolkit)
  card.append(cover,body);return card;
 }
 async function loadBooks(){const response=await fetch(api,{headers:{Accept:'application/json'}});const data=await response.json().catch(()=>null);if(!response.ok||!data?.success||!Array.isArray(data.data))throw new Error(data?.error||`Catalog unavailable (${response.status})`);return data.data}
@@ -68,6 +86,6 @@ async function initListing(){
  async function refresh(){message(status,'Loading the Red Folder Press library…');retry.hidden=true;try{records=await loadBooks();records.sort((a,b)=>(a.sort_order||100)-(b.sort_order||100)||a.title.localeCompare(b.title));render()}catch(err){grid.replaceChildren();message(status,`The catalog could not load: ${err.message}`);retry.hidden=false;}}
  retry.addEventListener('click',refresh);await refresh();
 }
-async function initDetail(){const target=document.querySelector('#detail'),status=document.querySelector('#status');const slug=new URLSearchParams(location.search).get('slug');if(!slug){message(status,'No book selected.');return}try{const data=await loadBooks();const book=data.find(x=>x.slug===slug);if(!book){message(status,'This book is not currently in the public catalog.');return}document.title=`${book.title} | Red Folder Press`;target.replaceChildren();const cover=el('img');cover.src=coverSource(book.cover_url);cover.alt=`${book.title} cover`;cover.onerror=()=>{cover.onerror=null;cover.src=imageFallback};const copy=el('div');copy.append(el('p','eyebrow',book.category||'Red Folder Press'),el('h1','',book.title));if(book.subtitle)copy.append(el('h2','',book.subtitle));if(book.description)copy.append(el('p','',book.description));copy.append(retailerAction(book))
+async function initDetail(){const target=document.querySelector('#detail'),status=document.querySelector('#status');const slug=new URLSearchParams(location.search).get('slug');if(!slug){message(status,'No book selected.');return}try{const data=await loadBooks();const book=data.find(x=>x.slug===slug);if(!book){message(status,'This book is not currently in the public catalog.');return}document.title=`${book.title} | Red Folder Press`;target.replaceChildren();const cover=el('img');cover.src=coverSource(book.cover_url);cover.alt=`${book.title} cover`;cover.onerror=()=>{cover.onerror=null;cover.src=imageFallback};const copy=el('div');copy.append(el('p','eyebrow',book.category||'Red Folder Press'),el('h1','',book.title));if(book.subtitle)copy.append(el('h2','',book.subtitle));if(book.description)copy.append(el('p','',book.description));copy.append(retailerAction(book));const toolkit=toolkitAction(book);if(toolkit)copy.append(toolkit)
  const browse=el('a','button secondary','Browse all books');browse.href='/books/';copy.append(browse);target.append(cover,copy);message(status,'')}catch(e){message(status,`Unable to load this book: ${e.message}`)}}
 if(document.body.dataset.page==='listing')initListing();if(document.body.dataset.page==='detail')initDetail();
