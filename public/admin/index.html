@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Owner Studio | Red Folder Press</title><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/admin.css"></head><body><header class="topbar"><div class="shell"><a class="brand" href="/">RED <span>FOLDER</span> PRESS</a><nav class="nav"><a href="/">Home</a><a href="/books/">Catalog</a></nav></div></header><main class="admin-main shell"><p class="eyebrow">PRIVATE / OWNER ACCESS</p><h1>The Publisher's Desk</h1><p class="admin-muted">Manage the Red Folder Press library. Changes are disabled until the owner and permissions are verified.</p><p id="notice" class="admin-notice" role="status" aria-live="polite">Checking configuration…</p><section id="login-panel" class="admin-panel" hidden><h2>Sign in</h2><form id="login-form"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form><p class="admin-small"><a href="/admin/reset-password/">Forgot your password?</a></p><p class="admin-small">Your password is sent directly to Supabase Auth, never to Red Folder Press server code.</p></section><section id="studio" hidden><div class="admin-toolbar"><div><h2 id="welcome">Book Management</h2><p id="mode" class="admin-small"></p></div><div><button id="refresh" class="button secondary" type="button">Refresh books</button> <button id="logout" class="button secondary" type="button">Sign out</button></div></div><div class="admin-stats"><span id="count">— titles</span><span id="published-count">— published</span></div><div class="admin-layout"><section class="admin-panel"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search the 37-book library"><div id="book-list" class="admin-book-list"></div><button id="new-book" class="button secondary" type="button" hidden>Add a book</button></section><section class="admin-panel"><h2 id="editor-heading">Select a book</h2><form id="book-form" hidden><input type="hidden" name="id"><label>Title<input name="title" maxlength="240" required></label><label>Slug<input name="slug" maxlength="240" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label><label>Subtitle<input name="subtitle" maxlength="500"></label><label>Category<input name="category" maxlength="180"></label><label>Creator credit<input name="creator_credit" maxlength="240"></label><label>Description<textarea name="description" rows="7"></textarea></label><label>Amazon URL<input name="amazon_url" type="url"></label><label>Cover URL<input name="cover_url" type="url"></label><label class="inline-checkbox"><input name="is_published" type="checkbox"> Published</label><div class="cover-editor"><img id="cover-preview" alt="Selected book cover" hidden><label>Replace cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="upload-cover" class="button secondary" type="button">Upload cover</button></div><button id="save-book" class="button" type="submit">Save book</button><p id="edit-message" class="admin-small" role="status"></p></form><p id="select-hint">Select a title to review its metadata.</p></section></div></section></main><footer class="footer"><div class="shell"><span>Red Folder Press · Owner Studio</span><span>Secured by Supabase authentication</span></div></footer><script>/* Private owner studio. Password and sessions are handled by Supabase Auth. */
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Owner Studio | Red Folder Press</title><link rel="stylesheet" href="/assets/site.css"><link rel="stylesheet" href="/assets/admin.css"></head><body><header class="topbar"><div class="shell"><a class="brand" href="/">RED <span>FOLDER</span> PRESS</a><nav class="nav"><a href="/">Home</a><a href="/books/">Catalog</a></nav></div></header><main class="admin-main shell"><p class="eyebrow">PRIVATE / OWNER ACCESS</p><h1>The Publisher's Desk</h1><p class="admin-muted">Manage the Red Folder Press library. Changes are disabled until the owner and permissions are verified.</p><p id="notice" class="admin-notice" role="status" aria-live="polite">Checking configuration…</p><section id="login-panel" class="admin-panel" hidden><h2>Sign in</h2><form id="login-form"><label>Email<input type="email" name="email" autocomplete="username" required></label><label>Password<input type="password" name="password" autocomplete="current-password" required></label><button class="button" type="submit">Sign in</button></form><p class="admin-small"><a href="/admin/reset-password/">Forgot your password?</a></p><p class="admin-small">Your password is sent directly to Supabase Auth, never to Red Folder Press server code.</p></section><section id="studio" hidden><div class="admin-toolbar"><div><h2 id="welcome">Book Management</h2><p id="mode" class="admin-small"></p></div><div><button id="refresh" class="button secondary" type="button">Refresh books</button> <button id="logout" class="button secondary" type="button">Sign out</button></div></div><div class="admin-stats"><span id="count">— titles</span><span id="published-count">— published</span></div><section class="admin-panel" id="bulk-panel" style="margin:24px 0"><h2>Bulk import books</h2><p class="admin-small">Upload an Excel workbook (.xlsx) or CSV with one title per row. Preview errors and duplicates before importing. New titles always begin as drafts; existing titles are never overwritten.</p><label for="bulk-file">Select workbook<input id="bulk-file" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label><p class="admin-small">Download the <a href="/admin/book-import-template.xlsx" download>Excel template</a> or <a href="/admin/book-import-template.csv" download>CSV template</a>.</p><div id="bulk-report" class="admin-small" role="status" aria-live="polite">No workbook selected.</div><div style="overflow:auto;max-height:340px"><table id="bulk-preview" style="width:100%;border-collapse:collapse" hidden><thead><tr><th>Row</th><th>Title</th><th>Slug</th><th>Status</th></tr></thead><tbody></tbody></table></div><button id="bulk-submit" class="button" type="button" disabled>Import valid rows as drafts</button></section><div class="admin-layout"><section class="admin-panel"><label for="book-search">Find a book</label><input id="book-search" type="search" placeholder="Search the 37-book library"><div id="book-list" class="admin-book-list"></div><button id="new-book" class="button secondary" type="button" hidden>Add a book</button></section><section class="admin-panel"><h2 id="editor-heading">Select a book</h2><form id="book-form" hidden><input type="hidden" name="id"><label>Title<input name="title" maxlength="240" required></label><label>Slug<input name="slug" maxlength="240" required pattern="[a-z0-9]+(-[a-z0-9]+)*"></label><label>Subtitle<input name="subtitle" maxlength="500"></label><label>Category<input name="category" maxlength="180"></label><label>Creator credit<input name="creator_credit" maxlength="240"></label><label>Description<textarea name="description" rows="7"></textarea></label><label>Amazon URL<input name="amazon_url" type="url"></label><label>Cover URL<input name="cover_url" type="url"></label><label class="inline-checkbox"><input name="is_published" type="checkbox"> Published</label><div class="cover-editor"><img id="cover-preview" alt="Selected book cover" hidden><label>Replace cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="upload-cover" class="button secondary" type="button">Upload cover</button></div><button id="save-book" class="button" type="submit">Save book</button><p id="edit-message" class="admin-small" role="status"></p></form><p id="select-hint">Select a title to review its metadata.</p></section></div></section></main><footer class="footer"><div class="shell"><span>Red Folder Press · Owner Studio</span><span>Secured by Supabase authentication</span></div></footer><script>/* Private owner studio. Password and sessions are handled by Supabase Auth. */
 const $=s=>document.querySelector(s),notice=$('#notice');let supabase,books=[],selected=null,writeEnabled=false;
 function msg(text,error=false){notice.textContent=text;notice.classList.toggle('error',error)}
 function field(name){return $('#book-form').elements.namedItem(name)}
@@ -62,5 +62,77 @@ $('#book-search').addEventListener('input',renderList);
 $('#new-book').addEventListener('click',()=>selectBook(null));
 $('#book-form').addEventListener('submit',async e=>{e.preventDefault();if(!writeEnabled)return;const b={};for(const n of ['title','slug','subtitle','category','creator_credit','description','amazon_url','cover_url'])b[n]=String(field(n).value||'').trim();b.is_published=field('is_published').checked;try{msg('Saving book…');const out=selected?.id?await api('books/'+selected.id,'PATCH',b):await api('books','POST',b);await reload();selectBook(out.data);msg(`Saved: ${out.data.title}`)}catch(err){msg(err.message,true)}});
 $('#upload-cover').addEventListener('click',async()=>{if(!writeEnabled||!selected?.id)return;const file=$('#cover-file').files[0];if(!file){msg('Choose a cover image first.',true);return}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){msg('Use JPG, PNG, or WebP, up to 5 MB.',true);return}try{msg('Uploading cover…');const out=await api('cover/'+selected.id,'POST',file,file.type);await reload();selectBook(out.data);msg('Cover uploaded and linked to book.')}catch(e){msg(e.message,true)}});
+
+// Bulk workbook import: local parsing and validation, owner-only server mutation.
+let bulkRows=[];
+const BULK_FIELDS=['title','slug','subtitle','category','creator_credit','additional_credit','description','cover_url','amazon_url','language','sort_order'];
+function parseCsv(text){
+ const lines=[];let row=[],field='',quote=false;
+ for(let i=0;i<text.length;i++){
+  const c=text[i];if(quote){if(c==='"'&&text[i+1]==='"'){field+='"';i++;}else if(c==='"')quote=false;else field+=c;}
+  else if(c==='"')quote=true;else if(c===','){row.push(field);field='';}else if(c==='\n'){row.push(field);lines.push(row);row=[];field='';}else if(c!=='\r')field+=c;
+ }
+ if(quote)throw Error('CSV contains an unclosed quotation mark.');
+ if(field||row.length){row.push(field);lines.push(row)}return lines;
+}
+async function workbookRows(file){
+ if(file.size>5*1024*1024)throw Error('Workbooks must be under 5 MB.');
+ if(/\.csv$/i.test(file.name))return parseCsv(await file.text());
+ if(!/\.xlsx$/i.test(file.name))throw Error('Choose a .xlsx or .csv workbook.');
+ if(!window.XLSX){await new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  s.onload=resolve;s.onerror=()=>reject(Error('Excel reader could not load on this network. Save the workbook as CSV and upload that instead.'));
+  document.head.append(s);
+ });}
+ const book=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+ const sheet=book.Sheets[book.SheetNames[0]];
+ return XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:''});
+}
+function checkWorkbook(matrix){
+ if(!matrix.length)throw Error('The workbook is empty.');
+ const heads=matrix[0].map(x=>String(x||'').trim().toLowerCase());
+ if(!heads.includes('title')||!heads.includes('slug'))throw Error('Workbook requires title and slug columns in the first row.');
+ const seen=new Set();const current=new Set(books.map(b=>String(b.slug||'').toLowerCase()));let errors=0,duplicates=0;
+ const rows=[];
+ matrix.slice(1).forEach((cells,i)=>{
+  const values={};heads.forEach((h,j)=>{if(BULK_FIELDS.includes(h))values[h]=String(cells[j]??'').trim()});
+  if(!Object.values(values).some(Boolean))return;
+  const title=values.title||'',slug=values.slug||'';
+  let problem='';
+  if(!title||!slug)problem='Missing title or slug';
+  else if(title.length>240)problem='Title too long';
+  else if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug))problem='Invalid slug';
+  else if(seen.has(slug)||current.has(slug)){problem='Duplicate slug';duplicates++;}
+  else if((values.cover_url&&!/^https:\/\//.test(values.cover_url)&&!/^\/assets\/[\w.-]+$/.test(values.cover_url))||(values.amazon_url&&!/^https:\/\//.test(values.amazon_url)))problem='Invalid URL';
+  if(problem)errors++;seen.add(slug);
+  const b={};for(const k of BULK_FIELDS){if(values[k])b[k]=values[k]}
+  if(b.sort_order){const n=Number(b.sort_order);if(!Number.isInteger(n)||Math.abs(n)>1000000){if(!problem){problem='Invalid sort_order';errors++}}else b.sort_order=n;}
+  rows.push({row:i+2,title,slug,problem,book:b});
+ });
+ if(rows.length>100)throw Error('Limit 100 books per import. Split larger workbooks.');
+ return {rows,errors,duplicates};
+}
+function renderBulk(report){
+ const tbody=$('#bulk-preview tbody');tbody.replaceChildren();$('#bulk-preview').hidden=!report.rows.length;
+ for(const r of report.rows){const tr=document.createElement('tr');for(const t of [r.row,r.title,r.slug,r.problem||'Ready (draft)']){const td=document.createElement('td');td.textContent=String(t);td.style.padding='7px';td.style.borderBottom='1px solid #66533e';tr.append(td)}tbody.append(tr)}
+ const valid=report.rows.length-report.errors;
+ $('#bulk-report').textContent=`${report.rows.length} rows: ${valid} ready, ${report.errors} blocked (${report.duplicates} duplicate slugs). ${report.errors?'Correct all flagged rows before importing.':'Ready for review.'}`;
+ bulkRows=report.errors?[]:report.rows.map(x=>x.book);
+ $('#bulk-submit').disabled=!writeEnabled||!bulkRows.length;
+}
+$('#bulk-file').addEventListener('change',async e=>{
+ bulkRows=[];$('#bulk-submit').disabled=true;$('#bulk-report').textContent='Reading workbook…';
+ try{const f=e.target.files[0];if(!f)return;renderBulk(checkWorkbook(await workbookRows(f)));}
+ catch(err){$('#bulk-preview').hidden=true;$('#bulk-report').textContent='Workbook error: '+err.message;}
+});
+$('#bulk-submit').addEventListener('click',async()=>{
+ if(!writeEnabled||!bulkRows.length)return;
+ if(!confirm(`Create ${bulkRows.length} new DRAFT book records? This will not modify existing books.`))return;
+ const button=$('#bulk-submit');button.disabled=true;
+ try{const result=await api('bulk-import','POST',{rows:bulkRows});await reload();$('#bulk-report').textContent=`Imported ${result.count} new draft books successfully.`;bulkRows=[];$('#bulk-file').value='';$('#bulk-preview').hidden=true;msg('Bulk import completed. New books are drafts.');}
+ catch(e){$('#bulk-report').textContent='Import blocked: '+e.message;msg(e.message,true)}
+ finally{button.disabled=!writeEnabled||!bulkRows.length}
+});
+
 start();
 </script></body></html>
