@@ -73,3 +73,7 @@
 .collection-page.fiction .collection-insignia{border-radius:200px 200px 0 0;min-height:240px}
 @media(max-width:760px){.collection-hero{min-height:520px}.collection-hero .shell{padding:115px 0 55px}.collection-hero:after{background:linear-gradient(0deg,#0b0a09f5,#0b0a0970 75%)}.collection-intro .shell{grid-template-columns:1fr;gap:25px}.collection-insignia{min-height:130px}.world{min-height:250px}}
 @media(prefers-reduced-motion:reduce){.world{transition:none}}
+
+/* Collection Experiences 16: photographic replacements for illustrated tiles. */
+.world.fiction{background-image:url('/assets/scenes/original-fiction.webp')}
+.world.unsolved{background-image:url('/assets/scenes/unsolved-files.webp')}
