@@ -1,18 +1,18 @@
-// Cloudflare Pages Function: same-origin, public-only catalog bridge.
-// No secrets, user-controlled upstream URL, or admin functionality.
-const UPSTREAM = 'https://redfolderpress.com/api/v1/catalog/books';
-const FIELDS = ['id','slug','title','subtitle','category','description','cover_url','publication_status','sort_order','author_id','publication_date'];
-export async function onRequestGet() {
-  try {
-    const response = await fetch(UPSTREAM, {headers:{Accept:'application/json'}, cf:{cacheTtl:45,cacheEverything:true}});
-    if (!response.ok) return json({success:false,error:'Catalog source unavailable',code:'UPSTREAM_HTTP'},502);
-    const payload = await response.json();
-    if (payload?.success !== true || !Array.isArray(payload.data)) return json({success:false,error:'Unexpected catalog response',code:'UPSTREAM_FORMAT'},502);
-    const data = payload.data.filter(b=>b && b.publication_status==='published' && typeof b.slug==='string' && typeof b.title==='string').map(book=>Object.fromEntries(FIELDS.filter(k=>book[k]!==undefined).map(k=>[k,book[k]])));
-    return json({success:true,data,count:data.length},200);
-  } catch (error) {
-    console.error('Catalog bridge failed', error?.message||'unknown');
-    return json({success:false,error:'Catalog connection unavailable',code:'UPSTREAM_CONNECTION'},502);
-  }
+// Public, allowlisted Supabase catalog projection. Never return server credentials.
+// Reads the same books table used by the verified Owner Studio.
+const COLUMNS='id,slug,title,subtitle,category,description,cover_url,publication_status,is_published,sort_order,amazon_url,publication_date';
+function response(data,status=200){return new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=30','X-Content-Type-Options':'nosniff'}})}
+function headers(key){return {'apikey':key,...(key.startsWith('eyJ')?{'Authorization':`Bearer ${key}`}:{})};}
+export async function onRequestGet({env}) {
+ const url=(env.SUPABASE_URL||'').replace(/\/$/,'');
+ const key=env.SUPABASE_SERVICE_ROLE_KEY||env.SUPABASE_SECRET_KEY||'';
+ if(!url||!key)return response({success:false,error:'Catalog configuration unavailable'},503);
+ try{
+  const endpoint=`${url}/rest/v1/books?select=${encodeURIComponent(COLUMNS)}&publication_status=eq.published&is_published=eq.true&order=sort_order.asc,title.asc&limit=1000`;
+  const res=await fetch(endpoint,{headers:headers(key),redirect:'manual'});
+  if(!res.ok){console.error('Public catalog Supabase response',res.status);return response({success:false,error:'Catalog temporarily unavailable'},502)}
+  const books=await res.json();
+  if(!Array.isArray(books))return response({success:false,error:'Unexpected catalog response'},502);
+  return response({success:true,data:books,count:books.length});
+ }catch(err){console.error('Public catalog fetch failed',err?.message);return response({success:false,error:'Catalog connection unavailable'},502)}
 }
-function json(value,status){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'public, max-age=30','X-Content-Type-Options':'nosniff'}})}
