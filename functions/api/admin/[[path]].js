@@ -34,6 +34,13 @@ async function rest(c,path,options={}){
   else if(res.status===401)msg+=' Check that the Cloudflare server-side key belongs to this Supabase project and is valid.';
   else if(res.status===403)msg+=' The credential lacks permission to read this table. Confirm the service-role credential and database permissions.';
   else if(res.status===404)msg+=' Confirm the books table or API endpoint exists.';
+  else if(code==='23514'){
+   const message=typeof details.message==='string'?details.message:'';
+   const constraint=/books_(language|publication_status)_check/.exec(message);
+   if(constraint?.[1]==='language')msg+=' The books_language_check constraint requires English or Spanish. Check the workbook Language column.';
+   else if(constraint?.[1]==='publication_status')msg+=' The books_publication_status_check constraint rejected the internal published value. Check database triggers and constraints.';
+   else msg+=' A books-table CHECK constraint rejected the import. Check the workbook Language column and the database rule.';
+  }
   else if(res.status===400)msg+=' This may be a column or schema mismatch. See Cloudflare function logs for details.';
   console.error('RFP admin database request failed',{httpStatus:res.status,code,credentialKind:kind});
   throw Object.assign(new Error(msg),{status:res.status,code});
@@ -41,11 +48,13 @@ async function rest(c,path,options={}){
  return res.status===204?[]:res.json();
 }
 function validText(s,max=10000){return typeof s==='string'&&s.length<=max}
+function canonicalLanguage(value){const v=String(value).trim().toLowerCase();if(v==='english'||v==='en'||v==='en-us'||v==='en_us')return 'English';if(v==='spanish'||v==='es'||v==='es-es'||v==='es_es')return 'Spanish';throw new Error('Invalid language: choose English or Spanish (or EN / ES).');}
 function sanitize(input,create=false){if(!input||typeof input!=='object'||Array.isArray(input))throw new Error('Invalid book data');const b={};for(const key of ALLOWED_FIELDS){if(!Object.hasOwn(input,key))continue;const val=input[key];if(key==='is_published'){if(typeof val!=='boolean')throw new Error('Invalid publication state');}
  else if(key==='sort_order'){if(!Number.isInteger(val)||Math.abs(val)>1000000)throw new Error('Invalid sort order');}
  else if(!validText(val,key==='description'?20000:2000))throw new Error(`Invalid ${key}`);
  else if(key==='cover_url'||key==='amazon_url'){if(val&&!/^https:\/\//.test(val)&&!/^\/assets\/[a-zA-Z0-9_.-]+$/.test(val))throw new Error(`Invalid ${key}`);}
- else if(key==='slug'&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(val))throw new Error('Invalid slug');b[key]=val;}
+ else if(key==='slug'&&!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(val))throw new Error('Invalid slug');
+ else if(key==='language'){b[key]=canonicalLanguage(val);continue;}b[key]=val;}
  if(create){if(!b.title?.trim()||!b.slug)throw new Error('A title and URL slug are required');b.is_published=false;}return b;}
 export async function onRequest(context){const {request,env}=context;const c=config(env),url=new URL(request.url);const parts=url.pathname.split('/').filter(Boolean).slice(2);const action=parts[0]||'session';
  if(request.method==='GET'&&action==='config'){
@@ -66,10 +75,11 @@ export async function onRequest(context){const {request,env}=context;const c=con
    if(!payload||!Array.isArray(payload.rows)||payload.rows.length<1||payload.rows.length>100)return fail('Send between 1 and 100 books per upload.',400,'INVALID_BATCH');
    const clean=[];const slugs=new Set();
    for(let i=0;i<payload.rows.length;i++){
-    const record=sanitize(payload.rows[i],true);
+    let record;try{record=sanitize(payload.rows[i],true)}catch(e){return fail(`Workbook row ${i+2}: ${e.message}`,400,'INVALID_IMPORT_ROW');}
     const slug=record.slug;
     if(slugs.has(slug))return fail(`Duplicate slug in workbook at row ${i+2}: ${slug}`,400,'DUPLICATE_BATCH_SLUG');
-    slugs.add(slug);clean.push(record);
+    // Bulk imports are sale-ready publications. Status is fixed server-side, not from the workbook.
+    slugs.add(slug);clean.push({...record,is_published:true,publication_status:'published'});
    }
    const existing=await rest(c,'books?select=slug&limit=10000');
    const existingSet=new Set(existing.map(x=>x.slug));
