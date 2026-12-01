@@ -38,6 +38,8 @@ function el(tag,cls,text){let x=document.createElement(tag);if(cls)x.className=c
 function message(node,text){if(node)node.textContent=text}
 
 // Explicit companion resource register. Add only after the actual file is deployed.
+let managedToolkitSlugs=new Set();
+async function loadManagedToolkitSlugs(){try{const r=await fetch('/api/toolkits/available');if(!r.ok)return;const d=await r.json();if(d.success)managedToolkitSlugs=new Set(d.slugs.map(x=>String(x).toLowerCase()));}catch{}}
 const toolkitRegistry={
   'your-record-your-claim': {url:'/toolkits/your-record-your-claim/', label:'Companion Toolkit v1.1'},
   'your-record-your-claim-field-kit': {url:'/toolkits/your-record-your-claim/', label:'Companion Toolkit v1.1'}
@@ -45,7 +47,7 @@ const toolkitRegistry={
 function toolkitFor(book){
  const slug=String(book.slug||'').toLowerCase();
  const title=String(book.title||'').toLowerCase();
- return toolkitRegistry[slug] || ((title.includes('your record')&&title.includes('your claim'))?toolkitRegistry['your-record-your-claim']:(/now\s+what\??/i.test(title)?{url:'/toolkits/',label:'Original NOW WHAT? toolkit access'}:null));
+ return (managedToolkitSlugs.has(slug)?{url:'/toolkits/',label:'Companion toolkit access'}:null) || toolkitRegistry[slug] || ((title.includes('your record')&&title.includes('your claim'))?toolkitRegistry['your-record-your-claim']:(/now\s+what\??/i.test(title)?{url:'/toolkits/',label:'Original NOW WHAT? toolkit access'}:null));
 }
 function toolkitAction(book){
  const t=toolkitFor(book);if(!t)return null;
@@ -64,7 +66,7 @@ function bookCard(book){
  body.append(retailerAction(book));const toolkit=toolkitAction(book);if(toolkit)body.append(toolkit)
  card.append(cover,body);return card;
 }
-async function loadBooks(){const response=await fetch(api,{headers:{Accept:'application/json'}});const data=await response.json().catch(()=>null);if(!response.ok||!data?.success||!Array.isArray(data.data))throw new Error(data?.error||`Catalog unavailable (${response.status})`);return data.data}
+async function loadBooks(){await loadManagedToolkitSlugs();const response=await fetch(api,{headers:{Accept:'application/json'}});const data=await response.json().catch(()=>null);if(!response.ok||!data?.success||!Array.isArray(data.data))throw new Error(data?.error||`Catalog unavailable (${response.status})`);return data.data}
 function renderList(container,books){container.replaceChildren(...books.map(bookCard))}
 
 async function loadCollection(){
